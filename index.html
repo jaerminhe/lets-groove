@@ -1,0 +1,1708 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Groove Meter</title>
+<meta name="description" content="Encuentra academias de música, canto, baile, ballet, flamenco y pintura cerca de ti, en todo Ecuador.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#12100e">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Groove Meter">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=EB+Garamond:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#12100e; --panel:#1c1815; --ink:#efe6d6; --sub:#b8a98c;
+  --gold:#c9a24b; --gold-dim:#8a743a; --line:#3a3226;
+  --music:#a8763f; --canto:#c46a4f; --ballet:#d8b6d1; --flamenco:#b23a48;
+  --pintura:#3f8f86; --baile:#4f8fb3;
+  --shadow:0 18px 40px rgba(0,0,0,.55);
+}
+body.light{
+  --bg:#efe8d8; --panel:#faf5e8; --ink:#2a231a; --sub:#6d5f45;
+  --gold:#a9762f; --gold-dim:#c9a24b; --line:#e0d2ad;
+  --shadow:0 14px 30px rgba(90,70,30,.18);
+}
+*{box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  margin:0; background:#000; display:flex; justify-content:center;
+  font-family:'EB Garamond', serif;
+}
+#phone{
+  width:100%; height:100vh; height:100dvh;
+  background:var(--bg); color:var(--ink);
+  overflow:hidden; position:relative;
+  transition:background .4s, color .4s;
+}
+
+/* ---------- SPLASH ---------- */
+#splash{
+  position:absolute; inset:0; z-index:1500;
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(120,95,50,.25), transparent 55%),
+    radial-gradient(ellipse at 75% 80%, rgba(80,30,30,.25), transparent 55%),
+    linear-gradient(180deg,#0d0b09,#171310 60%,#0d0b09);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  transition:opacity .8s ease;
+}
+#splash::before{
+  content:''; position:absolute; inset:0;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/></svg>");
+  mix-blend-mode:overlay; pointer-events:none;
+}
+#splash .frame{
+  border:2px solid var(--gold); padding:26px 34px;
+  box-shadow:0 0 0 6px #0d0b09, 0 0 0 8px var(--gold-dim);
+  position:relative;
+}
+#splash .frame::before,#splash .frame::after{
+  content:'✦'; position:absolute; color:var(--gold); font-size:12px;
+  top:-9px;
+}
+#splash .frame::before{left:-9px;}
+#splash .frame::after{right:-9px;}
+#gm-title{
+  font-family:'Great Vibes', cursive; font-size:52px; color:#f1e3bd;
+  white-space:nowrap; letter-spacing:1px;
+  filter:drop-shadow(0 0 10px rgba(201,162,75,.35));
+}
+#gm-title span{
+  opacity:0; display:inline-block; animation:ink .06s forwards;
+}
+#splash .tagline{
+  font-family:'Cormorant Garamond', serif; font-style:italic; color:var(--sub);
+  letter-spacing:3px; font-size:12.5px; text-align:center; margin-top:10px;
+  opacity:0; animation:fadeIn 1s ease forwards; animation-delay:2.4s;
+}
+@keyframes ink{ to{opacity:1;} }
+@keyframes fadeIn{ to{opacity:1;} }
+#splash .pen{
+  position:absolute; font-size:15px; color:var(--gold); opacity:0;
+}
+
+/* ---------- APP CHROME ---------- */
+#app{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;transition:opacity .6s;}
+#app.show{opacity:1;}
+header{
+  padding:calc(16px + env(safe-area-inset-top)) 16px 10px; background:var(--panel); border-bottom:1px solid var(--line);
+  display:flex; align-items:center; gap:10px; z-index:20; position:relative;
+}
+header h1{
+  font-family:'Great Vibes', cursive; font-size:26px; color:var(--gold); margin:0; flex:1;
+  font-weight:normal;
+}
+.icon-btn{
+  width:36px;height:36px;border-radius:50%;
+  border:1.5px solid var(--gold-dim); background:transparent; color:var(--gold);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;
+}
+#searchbar{
+  margin:0 16px 10px; display:flex; align-items:center; gap:8px;
+  border:1.5px solid var(--gold-dim); border-radius:22px; padding:8px 14px;
+  background:var(--panel);
+}
+#searchbar input{
+  border:none; outline:none; background:transparent; color:var(--ink);
+  font-family:'Cormorant Garamond',serif; font-style:italic; font-size:14.5px; flex:1;
+}
+#searchbar input::placeholder{color:var(--sub);}
+#legend{
+  display:flex; flex-wrap:wrap; gap:8px; padding:0 16px 10px;
+  font-family:'Cormorant Garamond',serif; font-size:11px; color:var(--sub);
+}
+#legend span{display:flex;align-items:center;gap:4px;}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;border:1px solid rgba(0,0,0,.3);}
+@media (min-width:701px){
+  header, #searchbar, #legend{ max-width:900px; margin-left:auto; margin-right:auto; }
+  #searchbar{ margin-top:0; }
+}
+#map{flex:1;width:100%;filter:none;position:relative;}
+body:not(.light) #map .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.95) saturate(.7);}
+
+.pin{
+  width:18px;height:18px;border-radius:50% 50% 50% 0; transform:rotate(-45deg);
+  border:2px solid var(--panel); box-shadow:0 2px 6px rgba(0,0,0,.5);
+}
+.pin-inner{width:100%;height:100%;border-radius:50%;}
+
+/* ---------- BOTTOM SHEET ---------- */
+#sheet{
+  position:absolute; left:0; right:0; bottom:0; background:var(--panel);
+  border-top:2px solid var(--gold-dim); border-radius:18px 18px 0 0;
+  transform:translateY(102%); transition:transform .32s cubic-bezier(.2,.8,.2,1);
+  z-index:800; max-height:86%; overflow-y:auto; box-shadow:var(--shadow);
+}
+#sheet.open{transform:translateY(0);}
+@media (min-width:701px){
+  #sheet{ left:50%; right:auto; width:420px; margin-left:-210px; }
+  #sheet.open{ transform:translateY(0); }
+}
+.grabber{width:42px;height:4px;background:var(--gold-dim);border-radius:2px;margin:10px auto 6px;}
+.sheet-photo{
+  margin:0 16px; height:140px; border-radius:10px; border:3px solid var(--gold);
+  background:linear-gradient(135deg,#3a2f22,#1c1815);
+  display:flex;align-items:center;justify-content:center;color:var(--sub);
+  font-family:'Cormorant Garamond',serif;font-style:italic;font-size:12px;
+  position:relative; overflow:hidden;
+}
+.sheet-photo img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0;}
+.sheet-photo .photo-caption{
+  position:absolute; bottom:0; left:0; right:0; padding:4px 8px;
+  background:linear-gradient(0deg, rgba(0,0,0,.65), transparent);
+  color:#fff; font-size:10.5px; z-index:2;
+}
+.save-btn{
+  position:absolute; top:8px; right:8px; width:30px;height:30px;border-radius:50%;
+  background:rgba(18,16,14,.6); border:1px solid var(--gold); color:var(--gold);
+  display:flex;align-items:center;justify-content:center;cursor:pointer; z-index:3;
+}
+.save-btn.saved{background:var(--gold);color:#1c1815;}
+.sheet-body{padding:14px 20px 22px;}
+.cat-tags{margin-bottom:8px;}
+.cat-tag{
+  display:inline-block; font-size:10px; padding:3px 10px; border-radius:20px;
+  color:#fff; margin-right:5px; margin-bottom:4px; font-family:'Cormorant Garamond',serif;
+  letter-spacing:.4px;
+}
+.sheet-body h2{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:20px;margin:0 0 4px;color:var(--ink);}
+.sheet-body .addr{font-size:12.5px;color:var(--sub);margin-bottom:2px;font-style:italic;}
+.gps{font-size:10.5px;color:var(--gold-dim);margin-bottom:8px;}
+.meta-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+.price{font-size:13px;color:var(--gold);}
+.rating{font-size:12.5px;color:var(--sub);}
+.actions{display:flex;gap:8px;margin-bottom:8px;}
+.btn{
+  flex:1; padding:11px 0; border-radius:10px; text-align:center; cursor:pointer;
+  font-family:'Cormorant Garamond',serif; font-size:13.5px; letter-spacing:.3px;
+  border:1.5px solid var(--gold-dim);
+}
+.btn.primary{background:var(--gold);color:#1c1815;border-color:var(--gold);font-weight:600;}
+.btn.ghost{background:transparent;color:var(--ink);}
+
+/* ---------- ROUTE MODAL ---------- */
+.overlay{position:absolute;inset:0;background:rgba(10,9,7,.55);display:none;align-items:flex-end;z-index:1000;}
+.overlay.open{display:flex;}
+.card{
+  width:100%; background:var(--panel); border-top:2px solid var(--gold-dim);
+  border-radius:18px 18px 0 0; padding:18px; max-height:90%; overflow-y:auto;
+  font-family:'Cormorant Garamond',serif;
+}
+@media (min-width:701px){
+  .overlay{ justify-content:center; }
+  .card{ width:420px; border-radius:18px; }
+}
+.card h3{font-weight:600;font-size:17px;margin:2px 0 12px;color:var(--ink);}
+.mode-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;}
+.mode{
+  padding:10px 4px;text-align:center;border-radius:10px;border:1.5px solid var(--line);
+  cursor:pointer;font-size:12px;color:var(--ink);
+}
+.mode.selected{border-color:var(--gold);background:rgba(201,162,75,.15);color:var(--gold);}
+.eta{font-size:13px;color:var(--sub);margin-bottom:14px;text-align:center;font-style:italic;}
+.route-choice{display:flex;gap:8px;margin-bottom:10px;}
+
+/* ---------- LIVE NAV (map-only) ---------- */
+#nav-pill{
+  position:absolute; top:14px; left:50%; transform:translateX(-50%);
+  background:rgba(18,16,14,.82); color:#fff; border:1px solid rgba(255,255,255,.25);
+  padding:9px 16px; border-radius:22px; font-family:'Cormorant Garamond',serif;
+  font-size:12.5px; z-index:900; display:none; text-align:center; max-width:82%;
+  box-shadow:0 8px 20px rgba(0,0,0,.4); backdrop-filter:blur(2px);
+}
+#nav-pill.show{display:block;}
+#nav-stop{
+  position:absolute; bottom:calc(16px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%);
+  background:#b23a48; color:#fff; border:none; padding:10px 22px; border-radius:22px;
+  font-family:'Cormorant Garamond',serif; font-size:13px; z-index:900; display:none;
+  cursor:pointer; box-shadow:0 8px 20px rgba(0,0,0,.4); letter-spacing:.3px;
+}
+#nav-stop.show{display:block;}
+
+/* ---------- ROUTE-BUILDER FAB ---------- */
+#route-fab{
+  position:absolute; right:16px; bottom:calc(20px + env(safe-area-inset-bottom)); width:52px; height:52px; border-radius:50%;
+  background:#3f8f86; color:#fff; display:none; align-items:center; justify-content:center;
+  font-size:22px; z-index:850; box-shadow:0 8px 20px rgba(0,0,0,.45); cursor:pointer;
+  border:2px solid rgba(255,255,255,.5);
+}
+#route-fab.show{display:flex;}
+#route-fab-count{
+  position:absolute; top:-6px; right:-6px; background:#c9a24b; color:#1c1815;
+  font-size:10px; font-weight:700; border-radius:50%; width:19px; height:19px;
+  display:flex; align-items:center; justify-content:center; border:1.5px solid #1c1815;
+}
+
+/* ---------- SIDEBAR ---------- */
+#sidebar{
+  position:absolute; top:0; right:0; bottom:0; width:78%;
+  background:var(--panel); box-shadow:var(--shadow);
+  transform:translateX(102%); transition:transform .3s ease; z-index:1200;
+  padding:26px 20px; font-family:'Cormorant Garamond',serif;
+  border-left:2px solid var(--gold-dim); overflow-y:auto;
+}
+#sidebar.open{transform:translateX(0);}
+@media (min-width:701px){
+  #sidebar{ width:360px; }
+}
+.avatar{
+  width:64px;height:64px;border-radius:50%;border:3px solid var(--gold);
+  background:linear-gradient(135deg,#3a2f22,#1c1815); margin:0 auto 10px;
+  display:flex;align-items:center;justify-content:center;color:var(--gold);font-size:22px;
+}
+#sidebar h3{text-align:center;margin:0 0 2px;color:var(--ink);font-weight:600;}
+#sidebar .sub{text-align:center;color:var(--sub);font-size:12px;font-style:italic;margin-bottom:18px;}
+.info-line{font-size:12.5px;color:var(--sub);margin-bottom:8px;}
+.info-line b{color:var(--ink);font-weight:600;}
+.section-title{
+  font-size:11px; letter-spacing:1.5px; color:var(--gold); text-transform:uppercase;
+  margin:20px 0 10px; border-bottom:1px solid var(--line); padding-bottom:6px;
+}
+.theme-row{display:flex;gap:10px;margin-bottom:6px;}
+.swatch{
+  width:34px;height:34px;border-radius:50%;cursor:pointer;border:2px solid transparent;
+  display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;
+}
+.swatch.active{border-color:var(--ink);}
+.saved-item{font-size:12.5px;color:var(--ink);padding:6px 0;border-bottom:1px dashed var(--line);}
+.logout{
+  margin-top:22px; width:100%; padding:11px 0; border-radius:10px; text-align:center;
+  border:1.5px solid #b23a48; color:#e0808c; cursor:pointer; font-size:13.5px;
+}
+
+/* ---------- CHAT ---------- */
+#chat-card{height:70%;display:flex;flex-direction:column;}
+#chat-msgs{flex:1;overflow-y:auto;margin-bottom:10px;}
+.msg{max-width:75%;padding:8px 12px;border-radius:12px;font-size:13px;margin-bottom:8px;font-family:'Cormorant Garamond',serif;}
+.msg.them{background:var(--line);color:var(--ink);}
+.msg.me{background:var(--gold);color:#1c1815;margin-left:auto;}
+#chat-input{display:flex;gap:8px;}
+#chat-input input{flex:1;border:1.5px solid var(--gold-dim);border-radius:20px;padding:8px 14px;background:transparent;color:var(--ink);font-family:'Cormorant Garamond',serif;font-style:italic;}
+
+/* ---------- RESERVATION SLOTS ---------- */
+.day-chip{padding:10px 4px;text-align:center;border-radius:10px;border:1.5px solid var(--line);cursor:pointer;font-size:11.5px;color:var(--ink);}
+.day-chip.selected{border-color:var(--gold);background:rgba(201,162,75,.15);color:var(--gold);}
+.slot-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-height:170px;overflow-y:auto;padding-bottom:2px;}
+.slot{padding:8px 2px;text-align:center;border-radius:8px;border:1.5px solid var(--line);cursor:pointer;font-size:11.5px;color:var(--ink);}
+.slot.selected{border-color:var(--gold);background:rgba(201,162,75,.18);color:var(--gold);}
+.slot.disabled{opacity:.32;cursor:not-allowed;color:var(--sub);border-style:dashed;}
+
+/* ---------- CONFIRM MODAL ---------- */
+#confirm-modal .card{text-align:center;}
+#confirm-modal .check{font-size:36px;color:var(--gold);margin-bottom:6px;}
+
+/* ---------- AUTH SCREEN ---------- */
+.auth-screen{
+  position:absolute; inset:0; z-index:1400; background:var(--bg);
+  display:none; align-items:center; justify-content:center; padding:24px;
+}
+.auth-screen.show{display:flex;}
+.auth-screen.overlay-mode{background:rgba(10,9,7,.6);}
+.auth-card{
+  width:100%; max-width:340px; background:var(--panel); border:1.5px solid var(--gold-dim);
+  border-radius:18px; padding:28px 24px; box-shadow:var(--shadow); font-family:'Cormorant Garamond',serif;
+  text-align:center;
+}
+.auth-logo{font-family:'Great Vibes',cursive;font-size:34px;color:var(--gold);}
+.auth-tagline{color:var(--sub);font-size:11px;font-style:italic;letter-spacing:2px;margin-bottom:18px;}
+.auth-tabs{display:flex;gap:8px;margin-bottom:16px;}
+.auth-tab{flex:1;padding:8px 0;border-radius:20px;border:1.5px solid var(--line);font-size:12.5px;cursor:pointer;color:var(--sub);}
+.auth-tab.selected{border-color:var(--gold);color:var(--gold);background:rgba(201,162,75,.12);}
+.text-input{
+  width:100%; padding:10px 12px; margin-bottom:10px; border-radius:10px; border:1.5px solid var(--gold-dim);
+  background:transparent; color:var(--ink); font-family:'Cormorant Garamond',serif; font-size:13.5px; outline:none;
+}
+.auth-divider{color:var(--sub);font-size:11px;margin:10px 0;}
+.profile-photo-picker{cursor:pointer;}
+</style>
+</head>
+<body>
+<div id="phone">
+
+  <!-- SPLASH -->
+  <div id="splash">
+    <div class="frame">
+      <div id="gm-title"></div>
+    </div>
+    <div class="tagline">tu escenario, tu compás, tu ciudad</div>
+  </div>
+
+  <!-- APP -->
+  <div id="app">
+    <header>
+      <div class="icon-btn" onclick="toggleTheme()">☾</div>
+      <h1>Groove Meter</h1>
+      <div class="icon-btn" onclick="openSidebar()">⚙</div>
+    </header>
+    <div id="searchbar">
+      <span style="color:var(--gold);cursor:pointer;" onclick="doSearch()">⌕</span>
+      <input id="search-input" placeholder="Busca un lugar, calle o referencia…" onkeydown="if(event.key==='Enter'){event.preventDefault();doSearch();}">
+    </div>
+    <div id="legend">
+      <span><i class="dot" style="background:var(--music)"></i>Instrumentos</span>
+      <span><i class="dot" style="background:var(--canto)"></i>Canto</span>
+      <span><i class="dot" style="background:var(--ballet)"></i>Ballet</span>
+      <span><i class="dot" style="background:var(--flamenco)"></i>Flamenco</span>
+      <span><i class="dot" style="background:var(--baile)"></i>Baile urbano/salsa</span>
+      <span><i class="dot" style="background:var(--pintura)"></i>Dibujo/Pintura</span>
+    </div>
+    <div id="map">
+      <div id="nav-pill"></div>
+      <button id="nav-stop" onclick="stopDirections()">Terminar navegación</button>
+      <div id="route-fab" onclick="finishRouteBuilding()">
+        ✓
+        <span id="route-fab-count">1</span>
+      </div>
+    </div>
+
+    <!-- Bottom sheet -->
+    <div id="sheet">
+      <div class="grabber"></div>
+      <div class="sheet-photo" id="sheet-photo">
+        <img id="sheet-photo-img" src="" alt="">
+        <span class="photo-caption" id="sheet-photo-txt"></span>
+        <div class="save-btn" id="save-btn" onclick="toggleSave()">♥</div>
+      </div>
+      <div class="sheet-body">
+        <div class="cat-tags" id="sheet-cats"></div>
+        <h2 id="sheet-name"></h2>
+        <div class="addr" id="sheet-addr"></div>
+        <div class="gps" id="sheet-gps"></div>
+        <div class="meta-row">
+          <span class="price" id="sheet-price"></span>
+          <span class="rating" id="sheet-rating"></span>
+        </div>
+        <div class="actions">
+          <div class="btn primary" onclick="openRoute()">Cómo llegar</div>
+          <div class="btn ghost" onclick="openChat()">Mensaje</div>
+        </div>
+        <div class="actions">
+          <div class="btn ghost" id="route-action-btn" onclick="handleRouteAction()">Crear ruta</div>
+        </div>
+        <div class="btn primary" onclick="openReserve()" style="margin-top:6px;">Reservar</div>
+      </div>
+    </div>
+
+    <!-- Route overlay -->
+    <div class="overlay" id="route-overlay">
+      <div class="card">
+        <h3 id="route-title">¿Cómo quieres llegar?</h3>
+        <div class="btn ghost" id="locate-btn" onclick="activarUbicacion()" style="margin-bottom:12px;">📍 Activar mi ubicación</div>
+        <div class="eta" id="loc-status">Ubicación no activada — se usará un punto de partida de referencia (ESPOL)</div>
+        <div class="mode-grid">
+          <div class="mode" data-m="a pie" onclick="pickMode(this)">🚶<br>A pie</div>
+          <div class="mode" data-m="bici" onclick="pickMode(this)">🚲<br>Bici</div>
+          <div class="mode" data-m="carro" onclick="pickMode(this)">🚗<br>Carro</div>
+          <div class="mode" data-m="bus" onclick="pickMode(this)">🚌<br>Bus*</div>
+        </div>
+        <div class="eta" id="eta-text">Selecciona un medio de transporte</div>
+        <div class="btn primary" onclick="startDirections()">Iniciar indicaciones</div>
+        <div class="btn ghost" style="margin-top:8px;" onclick="closeOverlay('route-overlay')">Cerrar</div>
+        <div class="eta" style="font-size:10.5px;margin-top:10px;">*Bus usa el cálculo de ruta a pie como referencia (no existe perfil de bus en el motor de rutas).</div>
+      </div>
+    </div>
+
+    <!-- Route summary overlay (multi-stop route builder) -->
+    <div class="overlay" id="route-summary-overlay">
+      <div class="card">
+        <h3>Resumen de tu ruta</h3>
+        <div class="mode-grid" id="summary-mode-grid">
+          <div class="mode selected" data-m="a pie" onclick="pickSummaryMode(this)">🚶<br>A pie</div>
+          <div class="mode" data-m="bici" onclick="pickSummaryMode(this)">🚲<br>Bici</div>
+          <div class="mode" data-m="carro" onclick="pickSummaryMode(this)">🚗<br>Carro</div>
+          <div class="mode" data-m="bus" onclick="pickSummaryMode(this)">🚌<br>Bus*</div>
+        </div>
+        <div id="route-summary-list"></div>
+        <div class="btn ghost" id="include-start-btn" onclick="toggleIncludeStart()" style="margin-top:10px;">📍 Incluir mi ubicación (ESPOL) como partida</div>
+        <div class="btn primary" style="margin-top:8px;" onclick="startMultiDirections()">Indicaciones de viaje</div>
+        <div class="actions" style="margin-top:10px;">
+          <div class="btn primary" onclick="saveBuiltRoute()">Guardar ruta</div>
+          <div class="btn ghost" onclick="discardBuiltRoute()">Descartar</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reservation overlay -->
+    <div class="overlay" id="resv-overlay">
+      <div class="card">
+        <h3>Reservar en <span id="resv-place"></span></h3>
+        <div style="font-size:11px;color:var(--sub);margin-bottom:8px;">Elige el día</div>
+        <div id="resv-days" class="mode-grid" style="grid-template-columns:repeat(4,1fr);"></div>
+        <div class="eta" id="resv-room-info" style="display:none;"></div>
+        <div id="resv-start-wrap" style="display:none;">
+          <div style="font-size:11px;color:var(--sub);margin:6px 0 6px;">Hora de entrada</div>
+          <div id="resv-start-grid" class="slot-grid"></div>
+        </div>
+        <div id="resv-end-wrap" style="display:none;">
+          <div style="font-size:11px;color:var(--sub);margin:12px 0 6px;">Hora de salida</div>
+          <div id="resv-end-grid" class="slot-grid"></div>
+        </div>
+        <div class="btn primary" id="resv-confirm-btn" style="margin-top:14px;display:none;" onclick="confirmResv()">Confirmar reserva</div>
+        <div class="btn ghost" style="margin-top:8px;" onclick="closeOverlay('resv-overlay')">Cancelar</div>
+      </div>
+    </div>
+
+    <!-- Generic confirmation modal -->
+    <div class="overlay" id="confirm-modal">
+      <div class="card">
+        <div class="check">✓</div>
+        <h3 id="confirm-modal-title" style="text-align:center;">Listo</h3>
+        <div class="eta" id="confirm-modal-text"></div>
+        <div class="btn primary" onclick="closeOverlay('confirm-modal')">Aceptar</div>
+      </div>
+    </div>
+
+    <!-- Chat overlay -->
+    <div class="overlay" id="chat-overlay">
+      <div class="card" id="chat-card">
+        <h3 id="chat-title">Chat</h3>
+        <div id="chat-msgs"></div>
+        <div id="chat-input">
+          <input id="chat-text" placeholder="Escribe un mensaje…" onkeydown="if(event.key==='Enter')sendChat()">
+          <div class="icon-btn" onclick="sendChat()">➤</div>
+        </div>
+        <div class="btn ghost" style="margin-top:8px;" onclick="closeOverlay('chat-overlay')">Cerrar</div>
+      </div>
+    </div>
+
+    <!-- AUTH SCREEN: pantalla completa la primera vez en el teléfono; como overlay cuando se pide en escritorio -->
+    <div id="auth-screen" class="auth-screen">
+      <div class="auth-card">
+        <div class="auth-logo">Groove Meter</div>
+        <div class="auth-tagline">tu escenario, tu compás, tu ciudad</div>
+        <div class="auth-tabs">
+          <div class="auth-tab selected" data-t="login" onclick="setAuthTab('login',this)">Iniciar sesión</div>
+          <div class="auth-tab" data-t="register" onclick="setAuthTab('register',this)">Registrarse</div>
+        </div>
+        <input id="auth-name" class="text-input" placeholder="Nombre completo" style="display:none;">
+        <input id="auth-email" class="text-input" placeholder="Correo electrónico" type="email">
+        <input id="auth-password" class="text-input" placeholder="Contraseña" type="password">
+        <input id="auth-confirm" class="text-input" placeholder="Confirmar contraseña" type="password" style="display:none;">
+        <input id="auth-cedula" class="text-input" placeholder="Cédula" style="display:none;">
+        <input id="auth-phone" class="text-input" placeholder="Teléfono" style="display:none;">
+        <div class="btn primary" id="auth-submit-btn" onclick="submitAuth()">Iniciar sesión</div>
+        <div class="auth-divider">o</div>
+        <div class="btn ghost" onclick="loginWithGoogle()">🟢 Continuar con Google</div>
+        <div class="eta" id="auth-note" style="margin-top:10px;"></div>
+      </div>
+    </div>
+
+    <!-- Profile edit overlay -->
+    <div class="overlay" id="profile-edit-overlay">
+      <div class="card">
+        <h3>Editar perfil</h3>
+        <div style="text-align:center;margin-bottom:14px;">
+          <div class="avatar profile-photo-picker" id="profile-edit-avatar-preview" onclick="document.getElementById('profile-photo-input').click()">?</div>
+          <input type="file" id="profile-photo-input" accept="image/*" style="display:none;" onchange="onProfilePhotoChosen(event)">
+          <div class="eta" style="margin:6px 0 0;">Toca la foto para subir una (opcional)</div>
+        </div>
+        <input id="profile-edit-name" class="text-input" placeholder="Nombre">
+        <input id="profile-edit-cedula" class="text-input" placeholder="Cédula">
+        <input id="profile-edit-phone" class="text-input" placeholder="Teléfono">
+        <div class="btn primary" onclick="saveProfileEdit()" style="margin-top:6px;">Guardar cambios</div>
+        <div class="btn ghost" style="margin-top:8px;" onclick="closeOverlay('profile-edit-overlay')">Cancelar</div>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div id="sidebar">
+      <div class="icon-btn" style="margin-left:auto;" onclick="closeSidebar()">✕</div>
+      <div class="avatar" id="sidebar-avatar">?</div>
+      <h3 id="sidebar-name">Invitado</h3>
+      <div class="sub" id="sidebar-email">Inicia sesión para guardar tus datos</div>
+      <div class="info-line"><b>Cédula:</b> <span id="sidebar-cedula">—</span></div>
+      <div class="info-line"><b>Teléfono:</b> <span id="sidebar-phone">—</span></div>
+      <div class="btn ghost" id="sidebar-auth-btn" onclick="onSidebarAuthBtn()" style="margin-top:4px;">Iniciar sesión</div>
+      <div class="section-title">Tema</div>
+      <div class="theme-row">
+        <div class="swatch active" style="background:#12100e;border:2px solid #c9a24b" onclick="setPalette('dark',this)" title="Dark Academia"></div>
+        <div class="swatch" style="background:#efe8d8;color:#a9762f;border:2px solid #a9762f" onclick="setPalette('light',this)" title="Light Academia">☀</div>
+        <div class="swatch" style="background:#5a2430" onclick="setAccent('#b23a48','#7a2230',this)" title="Vino"></div>
+        <div class="swatch" style="background:#3f5a3a" onclick="setAccent('#6f9a5c','#3f5a3a',this)" title="Musgo"></div>
+      </div>
+      <div class="section-title">Guardados</div>
+      <div id="saved-list"><div class="saved-item" style="color:var(--sub)">Aún no tienes lugares guardados</div></div>
+      <div class="section-title">Rutas guardadas</div>
+      <div id="saved-routes-list"><div class="saved-item" style="color:var(--sub)">Aún no tienes rutas guardadas</div></div>
+      <div class="section-title">Mis reservas</div>
+      <div id="saved-resv-list"><div class="saved-item" style="color:var(--sub)">Aún no tienes reservas</div></div>
+      <div class="logout" onclick="logout()">Cerrar sesión</div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- SPLASH handwriting ---------- */
+const title = "Groove Meter";
+const titleEl = document.getElementById('gm-title');
+[...title].forEach((ch,i)=>{
+  const s = document.createElement('span');
+  s.textContent = ch === ' ' ? '\u00A0' : ch;
+  s.style.animationDelay = (i*0.09)+'s';
+  titleEl.appendChild(s);
+});
+let mapInitialized = false;
+let session = null;
+let authMode = 'login';
+let pendingActionAfterAuth = null;
+
+setTimeout(()=>{
+  document.getElementById('splash').style.opacity='0';
+  setTimeout(()=>{
+    document.getElementById('splash').style.display='none';
+    boot();
+  },800);
+}, 3600);
+
+async function boot(){
+  // Salvaguarda: si algo tarda o falla, no dejamos la pantalla en negro.
+  const safety = setTimeout(()=>{ enterApp(); }, 2500);
+  try{
+    session = await loadSessionFromStorage();
+  }catch(e){
+    console.warn('No se pudo leer la sesión guardada:', e);
+    session = null;
+  }
+  clearTimeout(safety);
+  try{ renderProfile(); }catch(e){ console.warn('renderProfile falló:', e); }
+
+  // Siempre mostramos la app (mapa) de una vez; si aplica, el login
+  // aparece ENCIMA como overlay, así nunca queda una pantalla vacía.
+  enterApp();
+  try{
+    if(isMobileDevice() && !session){
+      showAuthScreen(false);
+    }
+  }catch(e){
+    console.warn('No se pudo mostrar la pantalla de inicio de sesión:', e);
+  }
+}
+
+function isMobileDevice(){
+  try{ return window.matchMedia('(max-width:700px)').matches; }
+  catch(e){ return false; }
+}
+
+function enterApp(){
+  const appEl = document.getElementById('app');
+  if(appEl) appEl.classList.add('show');
+  if(!mapInitialized){
+    try{ initMap(); mapInitialized = true; }
+    catch(e){ console.warn('El mapa no pudo iniciarse (revisa tu conexión):', e); }
+  }
+}
+
+/* ---------- SESIÓN (login/registro simulados, con persistencia opcional) ---------- */
+function hasStorage(){ return typeof window !== 'undefined' && !!window.storage; }
+async function loadSessionFromStorage(){
+  if(!hasStorage()) return null;
+  try{
+    const r = await window.storage.get('session', false);
+    return r ? JSON.parse(r.value) : null;
+  }catch(e){ return null; }
+}
+async function persistSession(s){
+  if(!hasStorage()) return;
+  try{ await window.storage.set('session', JSON.stringify(s), false); }catch(e){}
+}
+async function clearSessionStorage(){
+  if(!hasStorage()) return;
+  try{ await window.storage.delete('session', false); }catch(e){}
+}
+
+function showAuthScreen(isOverlay, pendingAction){
+  pendingActionAfterAuth = pendingAction || null;
+  const el = document.getElementById('auth-screen');
+  el.classList.toggle('overlay-mode', !!isOverlay);
+  el.classList.add('show');
+  const defaultTab = isOverlay ? 'register' : 'login';
+  const tabEl = document.querySelector(`.auth-tab[data-t="${defaultTab}"]`);
+  setAuthTab(defaultTab, tabEl);
+  document.getElementById('auth-note').textContent = isOverlay
+    ? 'Para guardar lugares, rutas o reservar necesitas una cuenta.'
+    : '';
+}
+
+function setAuthTab(tab, el){
+  document.querySelectorAll('.auth-tab').forEach(t=>t.classList.remove('selected'));
+  if(el) el.classList.add('selected');
+  authMode = tab;
+  const overlayMode = document.getElementById('auth-screen').classList.contains('overlay-mode');
+  const isRegister = tab==='register';
+  document.getElementById('auth-name').style.display = isRegister ? 'block':'none';
+  document.getElementById('auth-confirm').style.display = isRegister ? 'block':'none';
+  document.getElementById('auth-cedula').style.display = (isRegister && overlayMode) ? 'block':'none';
+  document.getElementById('auth-phone').style.display = (isRegister && overlayMode) ? 'block':'none';
+  document.getElementById('auth-submit-btn').textContent = isRegister ? 'Crear cuenta' : 'Iniciar sesión';
+}
+
+async function submitAuth(){
+  const overlayMode = document.getElementById('auth-screen').classList.contains('overlay-mode');
+  const email = document.getElementById('auth-email').value.trim();
+  const pass = document.getElementById('auth-password').value;
+  const noteEl = document.getElementById('auth-note');
+  if(!email || !pass){ noteEl.textContent='Completa tu correo y contraseña.'; return; }
+
+  if(authMode==='register'){
+    const name = document.getElementById('auth-name').value.trim() || 'Usuario';
+    const confirm = document.getElementById('auth-confirm').value;
+    if(pass !== confirm){ noteEl.textContent='Las contraseñas no coinciden.'; return; }
+    let cedula='', phone='';
+    if(overlayMode){
+      cedula = document.getElementById('auth-cedula').value.trim();
+      phone = document.getElementById('auth-phone').value.trim();
+      if(!cedula || !phone){ noteEl.textContent='La cédula y el teléfono son obligatorios.'; return; }
+    }
+    session = {name, email, cedula, phone, photo:null, method:'email'};
+  } else {
+    // Inicio de sesión simulado (no hay backend real detrás de esta demo)
+    session = {name: email.split('@')[0], email, cedula:'', phone:'', photo:null, method:'email'};
+  }
+  await finishAuth();
+}
+
+function loginWithGoogle(){
+  session = {name:'Cuenta de Google', email:'usuario@gmail.com', cedula:'', phone:'', photo:null, method:'google'};
+  finishAuth();
+}
+
+async function finishAuth(){
+  await persistSession(session);
+  document.getElementById('auth-screen').classList.remove('show','overlay-mode');
+  document.getElementById('auth-note').textContent='';
+  ['auth-name','auth-email','auth-password','auth-confirm','auth-cedula','auth-phone'].forEach(id=>{
+    document.getElementById(id).value='';
+  });
+  renderProfile();
+  enterApp();
+  if(pendingActionAfterAuth){ const fn = pendingActionAfterAuth; pendingActionAfterAuth = null; fn(); }
+}
+
+function requireAuth(actionFn){
+  if(session){ actionFn(); return; }
+  showAuthScreen(true, actionFn);
+}
+
+function initialsOf(name){
+  return (name||'').split(' ').filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('') || 'U';
+}
+
+function renderProfile(){
+  const avatarEl = document.getElementById('sidebar-avatar');
+  const authBtn = document.getElementById('sidebar-auth-btn');
+  if(session){
+    document.getElementById('sidebar-name').textContent = session.name;
+    document.getElementById('sidebar-email').textContent = session.email;
+    document.getElementById('sidebar-cedula').textContent = session.cedula || '—';
+    document.getElementById('sidebar-phone').textContent = session.phone || '—';
+    if(session.photo){ avatarEl.innerHTML = `<img src="${session.photo}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">`; }
+    else { avatarEl.textContent = initialsOf(session.name); }
+    authBtn.textContent = 'Editar perfil';
+  } else {
+    document.getElementById('sidebar-name').textContent = 'Invitado';
+    document.getElementById('sidebar-email').textContent = 'Inicia sesión para guardar tus datos';
+    document.getElementById('sidebar-cedula').textContent = '—';
+    document.getElementById('sidebar-phone').textContent = '—';
+    avatarEl.innerHTML = '?';
+    authBtn.textContent = 'Iniciar sesión';
+  }
+}
+
+function onSidebarAuthBtn(){
+  if(session){ openProfileEdit(); }
+  else { closeSidebar(); showAuthScreen(true); }
+}
+
+function openProfileEdit(){
+  if(!session) return;
+  document.getElementById('profile-edit-name').value = session.name;
+  document.getElementById('profile-edit-cedula').value = session.cedula || '';
+  document.getElementById('profile-edit-phone').value = session.phone || '';
+  const preview = document.getElementById('profile-edit-avatar-preview');
+  preview.removeAttribute('data-photo');
+  if(session.photo){ preview.innerHTML = `<img src="${session.photo}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">`; }
+  else { preview.textContent = initialsOf(session.name); }
+  document.getElementById('profile-edit-overlay').classList.add('open');
+}
+
+function onProfilePhotoChosen(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    const preview = document.getElementById('profile-edit-avatar-preview');
+    preview.innerHTML = `<img src="${reader.result}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">`;
+    preview.dataset.photo = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function saveProfileEdit(){
+  const name = document.getElementById('profile-edit-name').value.trim() || session.name;
+  const cedula = document.getElementById('profile-edit-cedula').value.trim();
+  const phone = document.getElementById('profile-edit-phone').value.trim();
+  const photoData = document.getElementById('profile-edit-avatar-preview').dataset.photo;
+  session.name = name;
+  session.cedula = cedula;
+  session.phone = phone;
+  if(photoData) session.photo = photoData;
+  await persistSession(session);
+  renderProfile();
+  closeOverlay('profile-edit-overlay');
+  showConfirm('Perfil actualizado', 'Tus cambios se guardaron correctamente.');
+}
+
+async function logout(){
+  try{ await clearSessionStorage(); }catch(e){}
+  session = null;
+  closeSidebar();
+  try{ renderProfile(); }catch(e){}
+  if(isMobileDevice()){
+    const splash = document.getElementById('splash');
+    splash.style.display='flex';
+    splash.style.opacity='1';
+    setTimeout(()=>{
+      splash.style.opacity='0';
+      setTimeout(()=>{
+        splash.style.display='none';
+        try{ showAuthScreen(false); }catch(e){ console.warn(e); }
+      },800);
+    }, 1600);
+  } else {
+    location.reload();
+  }
+}
+
+/* ---------- VOICE WARM-UP (fixes voice working once then going silent) ---------- */
+let voiceReady = false;
+let esVoice = null;
+function warmUpVoice(){
+  if(!window.speechSynthesis) return;
+  const pick = ()=>{
+    const voices = window.speechSynthesis.getVoices();
+    esVoice = voices.find(v=>v.lang && v.lang.toLowerCase().startsWith('es')) || voices[0] || null;
+    voiceReady = true;
+  };
+  pick();
+  window.speechSynthesis.onvoiceschanged = pick;
+  try{
+    const warm = new SpeechSynthesisUtterance(' ');
+    warm.volume = 0; warm.lang = 'es-ES';
+    window.speechSynthesis.speak(warm);
+  }catch(e){}
+}
+document.addEventListener('click', warmUpVoice, {once:true});
+document.addEventListener('touchstart', warmUpVoice, {once:true});
+
+/* ---------- THEME ---------- */
+function toggleTheme(){
+  document.body.classList.toggle('light');
+}
+function setPalette(mode, el){
+  document.querySelectorAll('.theme-row .swatch').forEach(s=>s.classList.remove('active'));
+  el.classList.add('active');
+  document.body.classList.remove('light');
+  document.documentElement.style.removeProperty('--gold');
+  document.documentElement.style.removeProperty('--gold-dim');
+  if(mode==='light'){ document.body.classList.add('light'); }
+}
+function setAccent(gold, dim, el){
+  document.querySelectorAll('.theme-row .swatch').forEach(s=>s.classList.remove('active'));
+  el.classList.add('active');
+  document.documentElement.style.setProperty('--gold', gold);
+  document.documentElement.style.setProperty('--gold-dim', dim);
+}
+
+/* ---------- SIDEBAR ---------- */
+function openSidebar(){ document.getElementById('sidebar').classList.add('open'); }
+function closeSidebar(){ document.getElementById('sidebar').classList.remove('open'); }
+
+/* ---------- DATA ---------- */
+const catInfo = {
+  instrumentos:{label:'Instrumentos', color:'#a8763f'},
+  canto:{label:'Canto', color:'#c46a4f'},
+  ballet:{label:'Ballet', color:'#d8b6d1'},
+  flamenco:{label:'Flamenco', color:'#b23a48'},
+  baile:{label:'Baile urbano/salsa', color:'#4f8fb3'},
+  pintura:{label:'Dibujo/Pintura', color:'#3f8f86'},
+};
+const places = [
+  // ---- Guayaquil ----
+  {name:"Pro Academia de Música", lat:-2.1893169,lng:-79.8891484, cats:['instrumentos','canto'], addr:"Av. 9 de Octubre, Guayaquil", rating:"5.0 (160)", price:"desde $8/h"},
+  {name:"Sinfonía Academia de Música", lat:-2.1672484,lng:-79.9117023, cats:['instrumentos'], addr:"Acacias 711, Guayaquil", rating:"4.9 (25)", price:"$10/h"},
+  {name:"Escuela de Música Artes Sonoras", lat:-2.0841407,lng:-79.9162817, cats:['instrumentos'], addr:"C. 25 NO, Guayaquil", rating:"5.0 (62)", price:"$9/h"},
+  {name:"Armonía Escuela de Música, Ceibos", lat:-2.1641103,lng:-79.9346352, cats:['instrumentos'], addr:"Los Ceibos, Guayaquil", rating:"4.7 (31)", price:"$8/h"},
+  {name:"UNDERGROUND Sala de Ensayo", lat:-2.170914,lng:-79.9054438, cats:['instrumentos'], addr:"Urdesa Central, Guayaquil", rating:"5.0 (9)", price:"$6/h"},
+  {name:"Music Garden (Sala de ensayos)", lat:-2.1672502,lng:-79.9115518, cats:['instrumentos'], addr:"Acacias 712, Guayaquil", rating:"4.9 (9)", price:"$7/h"},
+  {name:"Buho Record Sala de Ensayo", lat:-2.1531192,lng:-79.9134894, cats:['instrumentos'], addr:"Av. Las Aguas, Guayaquil", rating:"4.5 (23)", price:"$7/h"},
+  {name:"CANTO Guayaquil — Nancy Grandes", lat:-2.1647145,lng:-79.9075832, cats:['canto'], addr:"Lomas de Urdesa, Guayaquil", rating:"5.0 (13)", price:"$12/h"},
+  {name:"Euphoria Dance Studio", lat:-2.1589186,lng:-79.9107912, cats:['baile'], addr:"Av. Las Aguas, Guayaquil", rating:"4.9 (86)", price:"$6/h"},
+  {name:"Yo Dance Studio", lat:-2.1456377,lng:-79.8946002, cats:['baile'], addr:"S15 Mz.10, Guayaquil", rating:"4.6 (64)", price:"$5/h"},
+  {name:"ET Dance Studio", lat:-2.1301975,lng:-79.9024286, cats:['baile'], addr:"Sauces 8, Guayaquil", rating:"5.0 (12)", price:"$5/h"},
+  {name:"Baila Conmigo Salsa Studio", lat:-2.1336976,lng:-79.9040304, cats:['baile'], addr:"Av. Rodolfo Baquerizo Nazur, Guayaquil", rating:"4.9 (17)", price:"$6/h"},
+  {name:"Casa Dancers", lat:-2.147005,lng:-79.9001434, cats:['baile'], addr:"Cdla. Urdenor, Guayaquil", rating:"4.9 (15)", price:"Gratis (miembros)"},
+  {name:"Cuballet Escuela", lat:-2.166628,lng:-79.892406, cats:['ballet'], addr:"Eugenio Almazán, Guayaquil", rating:"4.3 (33)", price:"$10/h"},
+  {name:"Academia Ballet Center", lat:-2.2144954,lng:-79.8973378, cats:['ballet'], addr:"Av. Quito, Guayaquil", rating:"5.0 (2)", price:"$8/h"},
+  {name:"Academia Danza Ballet Studio", lat:-2.090906,lng:-79.91756, cats:['ballet'], addr:"Guayaquil (norte)", rating:"5.0 (2)", price:"$8/h"},
+  {name:"En-Avant", lat:-2.1716836,lng:-79.9032676, cats:['ballet','baile'], addr:"Urdesa, Guayaquil", rating:"4.9 (56)", price:"$10/h"},
+  {name:"Pasión Flamenca Ecuador", lat:-2.1906608,lng:-79.8838895, cats:['flamenco'], addr:"Boyacá, Guayaquil", rating:"5.0 (2)", price:"$9/h"},
+  {name:"Guayaquil Flamenca", lat:-2.174396,lng:-79.9057252, cats:['flamenco'], addr:"Cedros, Guayaquil", rating:"5.0 (1)", price:"$9/h"},
+  {name:"Galería Sonnia Marques", lat:-2.1672324,lng:-79.8945426, cats:['pintura'], addr:"Kennedy Norte, Guayaquil", rating:"5.0 (7)", price:"$7/h"},
+  {name:"Art Case Academy", lat:-2.1695889,lng:-79.9100823, cats:['pintura'], addr:"Victor Emilio Estrada, Guayaquil", rating:"4.8 (32)", price:"$9/h"},
+  {name:"TEPI Terapia de Pintura", lat:-2.1630507,lng:-79.9165713, cats:['pintura'], addr:"Circunvalación Sur, Guayaquil", rating:"5.0 (14)", price:"$6/h"},
+  {name:"Academia El Semillero", lat:-2.1914712,lng:-79.8954141, cats:['pintura'], addr:"Aguirre y Tulcán, Guayaquil", rating:"5.0 (2)", price:"$5/h"},
+  {name:"Profesor de Dibujo", lat:-2.1258026,lng:-79.950539, cats:['pintura'], addr:"Vía a la Costa, Guayaquil", rating:"5.0 (2)", price:"$6/h"},
+  {name:"CEMBA (multi-disciplina)", lat:-2.1699172,lng:-79.9119802, cats:['instrumentos','canto','pintura'], addr:"Av. Jorge Pérez Concha, Guayaquil", rating:"4.9 (54)", price:"$10/h"},
+
+  // ---- Durán / Milagro / Samborondón (Guayas, fuera del centro de Guayaquil) ----
+  {name:"Ritmo Durán Academia", lat:-2.1710,lng:-79.8353, cats:['instrumentos','canto'], addr:"Centro de Durán, Durán", rating:"4.7 (10)", price:"$7/h"},
+  {name:"Milagro Danza y Arte", lat:-2.1348,lng:-79.5964, cats:['baile','pintura'], addr:"Av. Olmedo, Milagro", rating:"4.8 (14)", price:"$6/h"},
+  {name:"Samborondón Academia Musical", lat:-2.0175,lng:-79.8945, cats:['instrumentos'], addr:"La Puntilla, Samborondón", rating:"4.9 (19)", price:"$11/h"},
+
+  // ---- Quito ----
+  {name:"Quito Estudio de Música", lat:-0.1836,lng:-78.4805, cats:['instrumentos'], addr:"La Mariscal, Quito", rating:"4.8 (40)", price:"$9/h"},
+  {name:"Sala de Ensayo Cumbayá", lat:-0.2074,lng:-78.4341, cats:['instrumentos'], addr:"Cumbayá, Quito", rating:"4.7 (18)", price:"$8/h"},
+  {name:"Voz Andina Escuela de Canto", lat:-0.1756,lng:-78.4869, cats:['canto'], addr:"González Suárez, Quito", rating:"5.0 (11)", price:"$11/h"},
+  {name:"Ballet Nacional Estudio Norte", lat:-0.1614,lng:-78.4795, cats:['ballet'], addr:"Iñaquito, Quito", rating:"4.9 (27)", price:"$9/h"},
+  {name:"Flamenco Quito Centro", lat:-0.2201,lng:-78.5123, cats:['flamenco'], addr:"Centro Histórico, Quito", rating:"5.0 (6)", price:"$10/h"},
+  {name:"Ritmo Urbano Dance Studio", lat:-0.1500,lng:-78.4750, cats:['baile'], addr:"Carcelén, Quito", rating:"4.8 (52)", price:"$6/h"},
+  {name:"Salsa Quito Studio", lat:-0.1959,lng:-78.4933, cats:['baile'], addr:"La Floresta, Quito", rating:"4.9 (33)", price:"$6/h"},
+  {name:"Taller de Pintura El Ejido", lat:-0.2036,lng:-78.4938, cats:['pintura'], addr:"Parque El Ejido, Quito", rating:"5.0 (9)", price:"$7/h"},
+  {name:"Casa de las Artes Quito Norte", lat:-0.1352,lng:-78.4831, cats:['instrumentos','canto','pintura'], addr:"Carapungo, Quito", rating:"4.9 (21)", price:"$9/h"},
+
+  // ---- Cuenca ----
+  {name:"Academia Musical Cuenca", lat:-2.9006,lng:-79.0045, cats:['instrumentos','canto'], addr:"Centro Histórico, Cuenca", rating:"4.9 (17)", price:"$8/h"},
+  {name:"Ballet y Danza Cuenca", lat:-2.8974,lng:-78.9989, cats:['ballet','baile'], addr:"El Vergel, Cuenca", rating:"4.8 (14)", price:"$7/h"},
+
+  // ---- Manabí ----
+  {name:"Academia Musical de Manta", lat:-0.9677,lng:-80.7089, cats:['instrumentos','canto'], addr:"Tarqui, Manta", rating:"4.8 (22)", price:"$7/h"},
+  {name:"Estudio de Danza Manta", lat:-0.9601,lng:-80.7154, cats:['baile','ballet'], addr:"Barrio Córdova, Manta", rating:"4.7 (11)", price:"$6/h"},
+  {name:"Portoviejo Escuela de Artes", lat:-1.0546,lng:-80.4525, cats:['pintura','instrumentos'], addr:"Centro, Portoviejo", rating:"4.6 (9)", price:"$6/h"},
+  {name:"Chone Taller Cultural", lat:-0.6975,lng:-80.0953, cats:['instrumentos','pintura'], addr:"Centro, Chone", rating:"4.5 (6)", price:"$5/h"},
+
+  // ---- El Oro ----
+  {name:"Machala Escuela de Música y Canto", lat:-3.2581,lng:-79.9553, cats:['instrumentos','canto'], addr:"Centro, Machala", rating:"4.8 (28)", price:"$7/h"},
+  {name:"Machala Dance Studio", lat:-3.2652,lng:-79.9605, cats:['baile'], addr:"Unioro, Machala", rating:"4.7 (15)", price:"$5/h"},
+
+  // ---- Los Ríos ----
+  {name:"Babahoyo Conservatorio Popular", lat:-1.8021,lng:-79.5346, cats:['instrumentos'], addr:"Centro, Babahoyo", rating:"4.6 (8)", price:"$6/h"},
+  {name:"Quevedo Academia de Baile", lat:-1.0225,lng:-79.4626, cats:['baile'], addr:"Centro, Quevedo", rating:"4.7 (12)", price:"$5/h"},
+
+  // ---- Santa Elena ----
+  {name:"Salinas Escuela de Danza", lat:-2.2233,lng:-80.9483, cats:['baile','ballet'], addr:"Malecón, Salinas", rating:"4.8 (13)", price:"$6/h"},
+  {name:"La Libertad Taller de Pintura", lat:-2.2333,lng:-80.9099, cats:['pintura'], addr:"Centro, La Libertad", rating:"4.5 (5)", price:"$5/h"},
+
+  // ---- Tungurahua ----
+  {name:"Ambato Academia de Música", lat:-1.2543,lng:-78.6229, cats:['instrumentos','canto'], addr:"Centro, Ambato", rating:"4.9 (24)", price:"$8/h"},
+  {name:"Ambato Ballet & Danza", lat:-1.2461,lng:-78.6198, cats:['ballet','baile'], addr:"Ficoa, Ambato", rating:"4.8 (16)", price:"$7/h"},
+
+  // ---- Chimborazo ----
+  {name:"Riobamba Escuela de Artes", lat:-1.6636,lng:-78.6546, cats:['pintura','instrumentos'], addr:"Centro, Riobamba", rating:"4.7 (10)", price:"$6/h"},
+
+  // ---- Loja ----
+  {name:"Loja Conservatorio Municipal", lat:-3.9931,lng:-79.2042, cats:['instrumentos','canto'], addr:"Centro, Loja", rating:"5.0 (19)", price:"$8/h"},
+  {name:"Loja Estudio de Danza", lat:-3.9895,lng:-79.2100, cats:['baile','ballet'], addr:"La Argelia, Loja", rating:"4.8 (11)", price:"$6/h"},
+
+  // ---- Imbabura ----
+  {name:"Ibarra Academia Musical", lat:0.3517,lng:-78.1223, cats:['instrumentos'], addr:"Centro, Ibarra", rating:"4.8 (17)", price:"$7/h"},
+  {name:"Otavalo Taller de Arte", lat:0.2345,lng:-78.2622, cats:['pintura'], addr:"Centro, Otavalo", rating:"4.9 (8)", price:"$5/h"},
+
+  // ---- Esmeraldas ----
+  {name:"Esmeraldas Escuela de Baile", lat:0.9592,lng:-79.6532, cats:['baile'], addr:"Las Palmas, Esmeraldas", rating:"4.7 (14)", price:"$5/h"},
+
+  // ---- Santo Domingo de los Tsáchilas ----
+  {name:"Santo Domingo Academia Musical", lat:-0.2528,lng:-79.1750, cats:['instrumentos','canto'], addr:"Centro, Santo Domingo", rating:"4.6 (9)", price:"$6/h"},
+
+  // ---- Cotopaxi ----
+  {name:"Latacunga Casa de la Cultura", lat:-0.9327,lng:-78.6155, cats:['instrumentos','pintura'], addr:"Centro, Latacunga", rating:"4.7 (7)", price:"$5/h"},
+
+  // ---- Carchi ----
+  {name:"Tulcán Escuela de Música", lat:0.8117,lng:-77.7178, cats:['instrumentos'], addr:"Centro, Tulcán", rating:"4.6 (5)", price:"$5/h"},
+
+  // ---- Pastaza ----
+  {name:"Puyo Taller Cultural Amazónico", lat:-1.4924,lng:-78.0022, cats:['pintura','baile'], addr:"Centro, Puyo", rating:"4.8 (6)", price:"$5/h"},
+
+  // ---- Morona Santiago ----
+  {name:"Macas Escuela de Arte", lat:-2.3086,lng:-78.1129, cats:['pintura','instrumentos'], addr:"Centro, Macas", rating:"4.5 (4)", price:"$5/h"},
+
+  // ---- Zamora Chinchipe ----
+  {name:"Zamora Academia Cultural", lat:-4.0665,lng:-78.9557, cats:['instrumentos','canto'], addr:"Centro, Zamora", rating:"4.6 (3)", price:"$5/h"},
+
+  // ---- Cañar ----
+  {name:"Azogues Estudio de Danza", lat:-2.7386,lng:-78.8467, cats:['baile','ballet'], addr:"Centro, Azogues", rating:"4.7 (6)", price:"$5/h"},
+
+  // ---- Bolívar ----
+  {name:"Guaranda Taller de Pintura", lat:-1.5905,lng:-79.0027, cats:['pintura'], addr:"Centro, Guaranda", rating:"4.6 (4)", price:"$5/h"},
+
+  // ---- Napo ----
+  {name:"Tena Escuela de Música", lat:-0.9938,lng:-77.8143, cats:['instrumentos'], addr:"Centro, Tena", rating:"4.7 (5)", price:"$5/h"},
+
+  // ---- Sucumbíos / Orellana ----
+  {name:"Lago Agrio Casa Cultural", lat:0.0839,lng:-76.8891, cats:['instrumentos','pintura'], addr:"Centro, Nueva Loja", rating:"4.5 (4)", price:"$5/h"},
+  {name:"Coca Academia de Baile", lat:-0.4653,lng:-76.9836, cats:['baile'], addr:"Centro, Francisco de Orellana", rating:"4.6 (3)", price:"$5/h"},
+];
+
+let map, current=null, saved=[], chosenMode=null;
+
+function initMap(){
+  map = L.map('map', {zoomControl:true, dragging:true, tap:true}).setView([-1.5,-78.8], 6);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(map);
+  places.forEach(p=>{
+    const marker = L.marker([p.lat,p.lng], {icon:makeIcon(p.cats)}).addTo(map);
+    marker.on('click', ()=>openSheet(p));
+  });
+}
+
+function makeIcon(cats){
+  let bg;
+  if(cats.length===1){ bg = catInfo[cats[0]].color; }
+  else{
+    const stops = cats.map((c,i)=> `${catInfo[c].color} ${i*100/cats.length}% ${(i+1)*100/cats.length}%`).join(',');
+    bg = `conic-gradient(${stops})`;
+  }
+  return L.divIcon({
+    className:'', iconSize:[18,18], iconAnchor:[9,9],
+    html:`<div class="pin" style="background:${cats.length===1?bg:'#fff'}"><div class="pin-inner" style="background:${bg}"></div></div>`
+  });
+}
+
+function normalizeTxt(s){
+  return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+}
+
+async function doSearch(){
+  const raw = document.getElementById('search-input').value;
+  const q = normalizeTxt(raw);
+  if(!q) return;
+
+  const hit = places.find(p=> normalizeTxt(p.name).includes(q) || normalizeTxt(p.addr).includes(q));
+  if(hit){ map.flyTo([hit.lat,hit.lng], 16); setTimeout(()=>openSheet(hit),450); return; }
+
+  const icon = document.querySelector('#searchbar span');
+  const prevIcon = icon.textContent;
+  icon.textContent = '…';
+  try{
+    const query = /ecuador/i.test(raw) ? raw : `${raw}, Ecuador`;
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`);
+    if(!res.ok) throw new Error('http '+res.status);
+    const data = await res.json();
+    if(data && data[0]){
+      map.flyTo([+data[0].lat, +data[0].lon], 15);
+    } else {
+      alert('No se encontró ese lugar o referencia. Prueba con otro nombre cercano (calle, mall, parque, barrio o ciudad).');
+    }
+  }catch(e){
+    alert('No se pudo buscar esa referencia en este momento (revisa tu conexión) — intenta de nuevo.');
+  }finally{
+    icon.textContent = prevIcon;
+  }
+}
+
+/* ---------- PORTADA GENERADA (sin depender de internet ni permisos) ---------- */
+function seededRandom(seed){
+  let h = 1779033703 ^ seed.length;
+  for(let i=0;i<seed.length;i++){
+    h = Math.imul(h ^ seed.charCodeAt(i), 3432918353);
+    h = (h << 13) | (h >>> 19);
+  }
+  return function(){
+    h = Math.imul(h ^ (h>>>16), 2246822507);
+    h = Math.imul(h ^ (h>>>13), 3266489909);
+    h ^= h >>> 16;
+    return (h>>>0) / 4294967296;
+  };
+}
+
+const catIcons = {
+  instrumentos:`<g stroke="rgba(255,255,255,.92)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="0" cy="34" rx="16" ry="9"/><line x1="16" y1="34" x2="16" y2="-24"/><path d="M16 -24 q18 -6 22 10" fill="none"/>
+    <ellipse cx="-38" cy="18" rx="12" ry="7"/><line x1="-26" y1="18" x2="-26" y2="-30"/><path d="M-26 -30 q14 -5 17 8" fill="none"/>
+  </g>`,
+  canto:`<g stroke="rgba(255,255,255,.92)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="-9" y="-30" width="18" height="34" rx="9"/><path d="M-20 -2 v6 a20 20 0 0 0 40 0 v-6"/><line x1="0" y1="24" x2="0" y2="36"/><line x1="-10" y1="36" x2="10" y2="36"/>
+  </g>`,
+  ballet:`<g stroke="rgba(255,255,255,.92)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="0" cy="-28" r="7"/><path d="M0 -21 v20 M0 -6 l-18 30 M0 -6 l18 30 M0 4 l-22 -6 M0 4 l22 4"/>
+  </g>`,
+  flamenco:`<g stroke="rgba(255,255,255,.92)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M0 -34 a34 34 0 0 1 34 34 q-34 6 -68 0 a34 34 0 0 1 34 -34 Z"/><line x1="0" y1="0" x2="0" y2="34"/>
+  </g>`,
+  baile:`<g stroke="rgba(255,255,255,.92)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="0" cy="-30" r="7"/><path d="M0 -23 v18 M0 -12 l-24 -8 M0 -12 l22 -10 M0 -5 l-20 34 M0 -5 l24 30"/>
+  </g>`,
+  pintura:`<g stroke="rgba(255,255,255,.92)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M-30 6 q-4 -30 30 -32 q34 -2 34 22 q0 14 -16 14 q-8 0 -8 -8 q0 -6 8 -6 q4 0 4 4" />
+    <circle cx="-8" cy="-10" r="3" fill="rgba(255,255,255,.92)" stroke="none"/>
+    <circle cx="8" cy="-16" r="3" fill="rgba(255,255,255,.92)" stroke="none"/>
+    <circle cx="-14" cy="2" r="3" fill="rgba(255,255,255,.92)" stroke="none"/>
+  </g>`
+};
+
+function placeArtSVG(p){
+  const rnd = seededRandom(p.name);
+  const c1 = catInfo[p.cats[0]].color;
+  const c2 = catInfo[p.cats[p.cats.length-1]].color;
+  const icon = catIcons[p.cats[0]] || '';
+  const circles = [];
+  for(let i=0;i<5;i++){
+    circles.push(`<circle cx="${Math.round(rnd()*400)}" cy="${Math.round(rnd()*300)}" r="${Math.round(20+rnd()*70)}" fill="rgba(255,255,255,${(0.03+rnd()*0.05).toFixed(2)})"/>`);
+  }
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300'>
+    <defs>
+      <linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>
+        <stop offset='0%' stop-color='${c1}'/>
+        <stop offset='100%' stop-color='${c2}'/>
+      </linearGradient>
+    </defs>
+    <rect width='100%' height='100%' fill='url(#g)'/>
+    ${circles.join('')}
+    <g transform="translate(200,150) scale(1.6)">${icon}</g>
+  </svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+
+function openSheet(p){
+  current = p;
+  document.getElementById('sheet-name').textContent = p.name;
+  document.getElementById('sheet-addr').textContent = p.addr;
+  document.getElementById('sheet-gps').textContent = `${Math.abs(p.lat).toFixed(4)}° S, ${Math.abs(p.lng).toFixed(4)}° O`;
+  document.getElementById('sheet-rating').textContent = '★ '+p.rating;
+  document.getElementById('sheet-price').textContent = p.price.toLowerCase().includes('gratis') ? 'Gratis' : p.price;
+  document.getElementById('sheet-photo-txt').textContent = p.name;
+  const photoEl = document.getElementById('sheet-photo-img');
+  photoEl.style.display = 'block';
+  photoEl.src = placeArtSVG(p);
+  photoEl.alt = p.name;
+  const cats = document.getElementById('sheet-cats'); cats.innerHTML='';
+  p.cats.forEach(c=>{
+    const t=document.createElement('span'); t.className='cat-tag'; t.textContent=catInfo[c].label;
+    t.style.background=catInfo[c].color; cats.appendChild(t);
+  });
+  document.getElementById('save-btn').classList.toggle('saved', saved.includes(p.name));
+  updateRouteButtonLabel();
+  document.getElementById('sheet').classList.add('open');
+}
+document.addEventListener('click', e=>{
+  if(e.target.id==='map'){
+    document.getElementById('sheet').classList.remove('open');
+    if(!document.getElementById('nav-pill').classList.contains('show')){
+      if(document.getElementById('route-summary-overlay').classList.contains('open')){
+        closeOverlay('route-summary-overlay');
+      }
+      resetBuilderState();
+      resetRouteVisuals();
+    }
+  }
+});
+
+function toggleSave(){ requireAuth(_toggleSave); }
+function _toggleSave(){
+  if(!current) return;
+  const i = saved.indexOf(current.name);
+  if(i>-1) saved.splice(i,1); else saved.push(current.name);
+  document.getElementById('save-btn').classList.toggle('saved');
+  renderSaved();
+}
+function renderSaved(){
+  const list = document.getElementById('saved-list');
+  if(saved.length===0){ list.innerHTML = '<div class="saved-item" style="color:var(--sub)">Aún no tienes lugares guardados</div>'; return; }
+  list.innerHTML = saved.map(n=>`<div class="saved-item" style="cursor:pointer;" onclick="goToSavedPlace('${n.replace(/'/g,"\\'")}')">${n}</div>`).join('');
+}
+function goToSavedPlace(name){
+  const p = places.find(pl=>pl.name===name);
+  if(!p) return;
+  closeSidebar();
+  map.flyTo([p.lat,p.lng], 16);
+  setTimeout(()=>openSheet(p), 450);
+}
+
+/* ---------- RUTAS DE VARIAS PARADAS (Crear ruta / Añadir a ruta) ---------- */
+let routeBuilding = false;
+let activeRoutePlaces = [];
+let savedRoutes = [];
+let builderLineLayer = null;
+let builderMarkers = [];
+
+function updateRouteButtonLabel(){
+  const btn = document.getElementById('route-action-btn');
+  if(!btn) return;
+  btn.textContent = routeBuilding ? 'Añadir a ruta' : 'Crear ruta';
+}
+
+function handleRouteAction(){ requireAuth(_handleRouteAction); }
+function _handleRouteAction(){
+  if(!current) return;
+  if(!routeBuilding){
+    routeBuilding = true;
+    activeRoutePlaces = [current];
+    document.getElementById('route-fab').classList.add('show');
+  } else {
+    if(!activeRoutePlaces.find(p=>p.name===current.name)){
+      activeRoutePlaces.push(current);
+    }
+  }
+  document.getElementById('route-fab-count').textContent = activeRoutePlaces.length;
+  updateRouteButtonLabel();
+  drawBuilderRoute();
+  document.getElementById('sheet').classList.remove('open');
+}
+
+async function drawBuilderRoute(){
+  builderMarkers.forEach(m=>map.removeLayer(m));
+  builderMarkers = [];
+  activeRoutePlaces.forEach((p,i)=>{
+    const m = L.circleMarker([p.lat,p.lng], {radius:9, color:'#fff', weight:2, fillColor:'#3f8f86', fillOpacity:1})
+      .bindTooltip(`${i+1}. ${p.name}`, {permanent:false})
+      .addTo(map);
+    builderMarkers.push(m);
+  });
+  if(activeRoutePlaces.length < 2){
+    if(builderLineLayer){ map.removeLayer(builderLineLayer); builderLineLayer=null; }
+    if(activeRoutePlaces.length===1) map.flyTo([activeRoutePlaces[0].lat, activeRoutePlaces[0].lng], 15);
+    return;
+  }
+  const data = await fetchMultiRoute(activeRoutePlaces, 'foot');
+  if(builderLineLayer){ map.removeLayer(builderLineLayer); builderLineLayer=null; }
+  builderLineLayer = L.polyline(data.coords, {color:'#3f8f86', weight:5, opacity:.9, lineCap:'round', lineJoin:'round'}).addTo(map);
+  map.fitBounds(builderLineLayer.getBounds(), {padding:[40,40]});
+}
+
+function finishRouteBuilding(){
+  if(activeRoutePlaces.length===0) return;
+  document.getElementById('route-fab').classList.remove('show');
+  computeAndShowRouteSummary();
+}
+
+let builderIncludeStart = false;
+let builderRouteData = null;
+let builderModeChosen = 'a pie';
+
+function currentSummaryPoints(){
+  const pts = activeRoutePlaces.map(p=>({name:p.name, addr:p.addr, lat:p.lat, lng:p.lng}));
+  if(builderIncludeStart) pts.unshift({name:'ESPOL (mi ubicación)', addr:'Punto de partida', lat:ESPOL.lat, lng:ESPOL.lng});
+  return pts;
+}
+
+async function computeAndShowRouteSummary(){
+  const pts = currentSummaryPoints();
+  document.getElementById('route-summary-list').innerHTML = '<div class="eta">Calculando ruta real por las calles…</div>';
+  document.getElementById('route-summary-overlay').classList.add('open');
+  const profile = modeProfile[builderModeChosen] || 'foot';
+  builderRouteData = pts.length>1 ? await fetchMultiRoute(pts, profile) : {coords:pts.map(p=>[p.lat,p.lng]), legs:[], distance:0, duration:0, approx:true};
+  builderRouteData.points = pts;
+  renderRouteSummaryList();
+  drawSummaryLine();
+}
+
+function renderRouteSummaryList(){
+  const pts = builderRouteData.points;
+  const legs = builderRouteData.legs;
+  let html = '';
+  pts.forEach((p,i)=>{
+    html += `<div class="saved-item" style="border-bottom:1px dashed var(--line);"><b style="color:var(--gold)">${i+1}.</b> ${p.name}<br><span style="font-size:11px;color:var(--sub)">${p.addr}</span></div>`;
+    if(legs[i]){
+      const min = Math.max(1, Math.round(legs[i].duration/60));
+      const km = (legs[i].distance/1000).toFixed(1);
+      html += `<div class="eta" style="text-align:left;margin:2px 0 6px;">↓ ${min} min · ${km} km ${legs[i].approxNote||''}</div>`;
+    }
+  });
+  document.getElementById('route-summary-list').innerHTML = html || '<div class="eta">Agrega al menos 2 lugares para ver tiempos entre ellos.</div>';
+  document.getElementById('include-start-btn').textContent = builderIncludeStart
+    ? '✓ Ubicación (ESPOL) incluida como partida'
+    : '📍 Incluir mi ubicación (ESPOL) como partida';
+}
+
+function drawSummaryLine(){
+  if(routeLineLayer){ map.removeLayer(routeLineLayer); routeLineLayer=null; }
+  if(routeLineCasing){ map.removeLayer(routeLineCasing); routeLineCasing=null; }
+  if(builderRouteData.coords.length>1){
+    routeLineCasing = L.polyline(builderRouteData.coords, {color:'#ffffff', weight:9, opacity:.9, lineCap:'round', lineJoin:'round'}).addTo(map);
+    routeLineLayer = L.polyline(builderRouteData.coords, {color:'#3f8f86', weight:5, opacity:1, lineCap:'round', lineJoin:'round'}).addTo(map);
+    map.fitBounds(routeLineLayer.getBounds(), {padding:[30,30]});
+  }
+}
+
+function toggleIncludeStart(){
+  builderIncludeStart = !builderIncludeStart;
+  computeAndShowRouteSummary();
+}
+
+function pickSummaryMode(el){
+  document.querySelectorAll('#summary-mode-grid .mode').forEach(m=>m.classList.remove('selected'));
+  el.classList.add('selected');
+  builderModeChosen = el.dataset.m;
+  computeAndShowRouteSummary();
+}
+
+function startMultiDirections(){
+  if(!builderRouteData || builderRouteData.coords.length<2){ alert('Agrega al menos 2 lugares a la ruta.'); return; }
+  closeOverlay('route-summary-overlay');
+  document.getElementById('sheet').classList.remove('open');
+  drawSummaryLine();
+  const pts = builderRouteData.points;
+  if(userMarker) map.removeLayer(userMarker);
+  userMarker = L.circleMarker([pts[0].lat, pts[0].lng], {radius:8, color:'#fff', weight:2, fillColor:'#3f8f86', fillOpacity:1}).addTo(map);
+  const pill = document.getElementById('nav-pill');
+  pill.textContent = `${pts[0].name} → ${pts[pts.length-1].name} (${pts.length} paradas)`;
+  pill.classList.add('show');
+  document.getElementById('nav-stop').classList.add('show');
+  const firstLeg = builderRouteData.legs[0];
+  if(firstLeg) speak(firstInstructionText(firstLeg.steps, pts[1].name));
+}
+
+function saveBuiltRoute(){
+  if(!builderRouteData) return;
+  savedRoutes.push({
+    id:Date.now(),
+    places: builderRouteData.points.map(p=>p.name),
+    points: builderRouteData.points,
+    coords: builderRouteData.coords,
+    mode: builderModeChosen
+  });
+  renderSavedRoutes();
+  showConfirm('Ruta guardada', 'Puedes descartarla, incluir tu ubicación como partida o iniciar las indicaciones cuando quieras. La ruta se borrará del mapa al salir de aquí.');
+}
+function discardBuiltRoute(){
+  closeOverlay('route-summary-overlay');
+  resetBuilderState();
+  resetRouteVisuals();
+}
+function resetRouteVisuals(){
+  if(builderLineLayer){ map.removeLayer(builderLineLayer); builderLineLayer=null; }
+  if(routeLineLayer){ map.removeLayer(routeLineLayer); routeLineLayer=null; }
+  if(routeLineCasing){ map.removeLayer(routeLineCasing); routeLineCasing=null; }
+  builderMarkers.forEach(m=>map.removeLayer(m));
+  builderMarkers = [];
+}
+function resetBuilderState(){
+  routeBuilding = false;
+  activeRoutePlaces = [];
+  builderIncludeStart = false;
+  builderRouteData = null;
+  document.getElementById('route-fab').classList.remove('show');
+  updateRouteButtonLabel();
+}
+
+function renderSavedRoutes(){
+  const list = document.getElementById('saved-routes-list');
+  if(savedRoutes.length===0){ list.innerHTML = '<div class="saved-item" style="color:var(--sub)">Aún no tienes rutas guardadas</div>'; return; }
+  list.innerHTML = savedRoutes.map(r=>`<div class="saved-item" style="cursor:pointer;" onclick="goToSavedRoute(${r.id})">${r.places.join(' → ')}</div>`).join('');
+}
+function goToSavedRoute(id){
+  const r = savedRoutes.find(x=>x.id===id);
+  if(!r) return;
+  closeSidebar();
+  resetRouteVisuals();
+  document.getElementById('nav-pill').classList.remove('show');
+  document.getElementById('nav-stop').classList.remove('show');
+  builderMarkers = r.points.map((p,i)=> L.circleMarker([p.lat,p.lng], {radius:9,color:'#fff',weight:2,fillColor:'#3f8f86',fillOpacity:1}).bindTooltip(`${i+1}. ${p.name}`).addTo(map));
+  routeLineCasing = L.polyline(r.coords, {color:'#ffffff', weight:9, opacity:.9, lineCap:'round', lineJoin:'round'}).addTo(map);
+  routeLineLayer = L.polyline(r.coords, {color:'#3f8f86', weight:5, opacity:1, lineCap:'round', lineJoin:'round'}).addTo(map);
+  map.fitBounds(routeLineLayer.getBounds(), {padding:[30,30]});
+}
+
+/* ---------- ROUTE (real, via OSRM + geolocation) ---------- */
+const ESPOL = {lat:-2.1487, lng:-79.9607};
+let userPos = {...ESPOL};
+let locationActive = false;
+let currentRoute = null;
+let routeLineLayer = null;
+let routeLineCasing = null;
+let userMarker = null;
+let voiceEnabled = true;
+
+const modeProfile = {'a pie':'foot','bici':'bike','carro':'car','bus':'foot'};
+
+function haversine(a,b){
+  const R=6371000, toRad=x=>x*Math.PI/180;
+  const dLat=toRad(b.lat-a.lat), dLng=toRad(b.lng-a.lng);
+  const s = Math.sin(dLat/2)**2 + Math.cos(toRad(a.lat))*Math.cos(toRad(b.lat))*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.sqrt(s));
+}
+
+function openRoute(){
+  chosenMode=null; currentRoute=null;
+  document.getElementById('route-title').textContent = 'Ir a '+current.name;
+  document.querySelectorAll('.mode').forEach(m=>m.classList.remove('selected'));
+  document.getElementById('eta-text').textContent = 'Selecciona un medio de transporte';
+  document.getElementById('loc-status').textContent = locationActive
+    ? 'Ubicación activada ✓ — usando tu posición real'
+    : 'Ubicación no activada — se usará un punto de partida de referencia (ESPOL)';
+  document.getElementById('route-overlay').classList.add('open');
+}
+
+function activarUbicacion(){
+  document.getElementById('loc-status').textContent = 'Activando ubicación…';
+  setTimeout(()=>{
+    userPos = {...ESPOL};
+    locationActive = true;
+    document.getElementById('loc-status').textContent = `Ubicación activada ✓ — partiendo desde ESPOL (${userPos.lat.toFixed(4)}, ${userPos.lng.toFixed(4)})`;
+    if(chosenMode){
+      document.getElementById('eta-text').textContent = 'Recalculando ruta desde ESPOL…';
+      fetchRoute().then(()=>{
+        if(currentRoute){
+          const min = Math.round(currentRoute.duration/60);
+          const km = (currentRoute.distance/1000).toFixed(1);
+          document.getElementById('eta-text').textContent = currentRoute.approx
+            ? `Estimación directa: ${min} min · ${km} km (no se pudo conectar al servicio de rutas — línea recta)`
+            : `Ruta real: ${min} min · ${km} km`;
+        }
+      });
+    }
+  }, 600);
+}
+
+function pickMode(el){
+  document.querySelectorAll('.mode').forEach(m=>m.classList.remove('selected'));
+  el.classList.add('selected');
+  chosenMode = el.dataset.m;
+  document.getElementById('eta-text').textContent = 'Calculando ruta real…';
+  fetchRoute().then(()=>{
+    if(currentRoute){
+      const min = Math.round(currentRoute.duration/60);
+      const km = (currentRoute.distance/1000).toFixed(1);
+      document.getElementById('eta-text').textContent = currentRoute.approx
+        ? `Estimación directa: ${min} min · ${km} km (no se pudo conectar al servicio de rutas — línea recta)`
+        : `Ruta real: ${min} min · ${km} km`;
+    } else {
+      document.getElementById('eta-text').textContent = 'No se pudo calcular la ruta.';
+    }
+  });
+}
+
+const OSRM_MIRRORS = {
+  foot: ['https://router.project-osrm.org/route/v1/foot/', 'https://routing.openstreetmap.de/routed-foot/route/v1/foot/'],
+  bike: ['https://router.project-osrm.org/route/v1/bike/', 'https://routing.openstreetmap.de/routed-bike/route/v1/bike/'],
+  car:  ['https://router.project-osrm.org/route/v1/car/',  'https://routing.openstreetmap.de/routed-car/route/v1/car/']
+};
+
+async function fetchMultiRoute(points, profile){
+  profile = profile || 'foot';
+  if(points.length < 2){
+    return {coords: points.map(p=>[p.lat,p.lng]), legs:[], distance:0, duration:0, approx:true};
+  }
+  const coordStr = points.map(p=>`${p.lng},${p.lat}`).join(';');
+  const mirrors = OSRM_MIRRORS[profile] || OSRM_MIRRORS.foot;
+
+  for(const base of mirrors){
+    try{
+      const url = `${base}${coordStr}?overview=full&geometries=geojson&steps=true`;
+      const res = await fetch(url);
+      if(!res.ok) throw new Error('http '+res.status);
+      const data = await res.json();
+      if(!data.routes || !data.routes[0]) throw new Error('sin ruta en la respuesta');
+      const r = data.routes[0];
+      const coords = r.geometry.coordinates.map(c=>[c[1],c[0]]);
+      const legs = r.legs.map(l=>({
+        distance:l.distance, duration:l.duration,
+        steps: l.steps.map(s=>({
+          distance:s.distance, type:s.maneuver.type, modifier:s.maneuver.modifier,
+          name:s.name, loc:{lat:s.maneuver.location[1], lng:s.maneuver.location[0]}
+        }))
+      }));
+      return {coords, legs, distance:r.distance, duration:r.duration, approx:false};
+    }catch(e){
+      console.warn('Servidor de rutas falló, probando siguiente mirror:', base, e && e.message);
+      continue;
+    }
+  }
+
+  const speeds = {foot:1.3, bike:4.0, car:8.3};
+  const speed = speeds[profile] || 1.3;
+  let coords=[[points[0].lat, points[0].lng]], legs=[], totalDist=0, totalDur=0;
+  for(let i=0;i<points.length-1;i++){
+    const a=points[i], b=points[i+1];
+    const d = haversine(a,b);
+    const dur = d/speed;
+    coords.push([b.lat,b.lng]);
+    legs.push({
+      distance:d, duration:dur, approxNote:'(sin conexión al servicio de rutas)',
+      steps:[
+        {distance:d, type:'depart', modifier:null, name:b.name, loc:{lat:a.lat,lng:a.lng}},
+        {distance:0, type:'arrive', modifier:null, name:b.name, loc:{lat:b.lat,lng:b.lng}}
+      ]
+    });
+    totalDist+=d; totalDur+=dur;
+  }
+  return {coords, legs, distance:totalDist, duration:totalDur, approx:true};
+}
+
+async function fetchRoute(){
+  const profile = modeProfile[chosenMode] || 'foot';
+  const data = await fetchMultiRoute([{lat:userPos.lat,lng:userPos.lng,name:'origen'}, {lat:current.lat,lng:current.lng,name:current.name}], profile);
+  const leg = data.legs[0] || {steps:[], distance:data.distance, duration:data.duration};
+  currentRoute = {coords:data.coords, steps:leg.steps, distance:data.distance, duration:data.duration, approx:data.approx};
+}
+
+function drawRoute(coords){
+  if(routeLineLayer) map.removeLayer(routeLineLayer);
+  if(routeLineCasing) map.removeLayer(routeLineCasing);
+  routeLineCasing = L.polyline(coords, {color:'#ffffff', weight:9, opacity:.9, lineCap:'round', lineJoin:'round'}).addTo(map);
+  routeLineLayer = L.polyline(coords, {color:'#ff3366', weight:5, opacity:1, lineCap:'round', lineJoin:'round'}).addTo(map);
+  map.fitBounds(routeLineLayer.getBounds(), {padding:[30,30]});
+}
+
+const modifierEs = {left:'izquierda', right:'derecha', straight:'recto', uturn:'de retorno',
+  'slight left':'ligeramente a la izquierda','slight right':'ligeramente a la derecha',
+  'sharp left':'a la izquierda cerrada','sharp right':'a la derecha cerrada'};
+
+function instructionFor(step){
+  const name = step.name ? `hacia ${step.name}` : '';
+  if(step.type==='depart') return `Iniciando ruta ${name}.`;
+  if(step.type==='arrive') return `Has llegado a tu destino: ${current.name}.`;
+  if(step.type==='roundabout' || step.type==='rotary') return `Toma la rotonda y sal ${name}.`;
+  if(step.type==='turn') return `Gira a la ${modifierEs[step.modifier]||'derecha'} ${name}.`;
+  return `Continúa recto ${name}.`;
+}
+
+function speak(text){
+  if(!voiceEnabled || !window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.resume();
+  setTimeout(()=>{
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'es-ES'; u.rate = 1;
+    if(esVoice) u.voice = esVoice;
+    window.speechSynthesis.speak(u);
+  }, 60);
+}
+
+function toggleVoice(){
+  voiceEnabled = !voiceEnabled;
+  if(!voiceEnabled && window.speechSynthesis) window.speechSynthesis.cancel();
+}
+
+function firstInstructionText(steps, destName){
+  steps = steps || currentRoute.steps;
+  destName = destName || current.name;
+  if(steps.length >= 2){
+    const s0 = steps[0], s1 = steps[1];
+    const dist = Math.round(s0.distance);
+    const turn = s1.type==='arrive'
+      ? `y llegarás a ${destName}`
+      : `y luego ${instructionFor(s1).replace(/\.$/,'').toLowerCase()}`;
+    return `Avanza ${dist} metros, ${turn}.`;
+  }
+  return steps[0] ? instructionFor(steps[0]) : `Ruta trazada hacia ${destName}.`;
+}
+
+function startDirections(){
+  if(!chosenMode){ alert('Elige primero un medio de transporte.'); return; }
+  if(!currentRoute){ alert('Aún se está calculando la ruta, intenta de nuevo en un segundo.'); return; }
+  closeOverlay('route-overlay');
+  document.getElementById('sheet').classList.remove('open');
+
+  drawRoute(currentRoute.coords);
+
+  if(userMarker) map.removeLayer(userMarker);
+  userMarker = L.circleMarker([userPos.lat,userPos.lng], {radius:8, color:'#fff', weight:2, fillColor:'#ff3366', fillOpacity:1}).addTo(map);
+
+  const pill = document.getElementById('nav-pill');
+  pill.textContent = `Punto de partida: ESPOL → ${current.name}`;
+  pill.classList.add('show');
+  document.getElementById('nav-stop').classList.add('show');
+
+  speak(firstInstructionText());
+}
+
+function stopDirections(){
+  if(window.speechSynthesis) window.speechSynthesis.cancel();
+  document.getElementById('nav-pill').classList.remove('show');
+  document.getElementById('nav-stop').classList.remove('show');
+  if(routeLineLayer){ map.removeLayer(routeLineLayer); routeLineLayer=null; }
+  if(routeLineCasing){ map.removeLayer(routeLineCasing); routeLineCasing=null; }
+  if(userMarker){ map.removeLayer(userMarker); userMarker=null; }
+}
+
+/* ---------- RESERVAS (varias salas, horarios reales por sala) ---------- */
+const TIME_SLOTS = [];
+for(let h=8; h<21; h++){ TIME_SLOTS.push(String(h).padStart(2,'0')+':00'); TIME_SLOTS.push(String(h).padStart(2,'0')+':30'); }
+
+function getRoomsForDay(place, dateStr){
+  const rnd = seededRandom(place.name+'|'+dateStr);
+  const numRooms = 1 + Math.floor(rnd()*2); // 1 o 2 salas, según el lugar y el día
+  const rooms = [];
+  for(let r=0;r<numRooms;r++){
+    const avail = TIME_SLOTS.map(()=> rnd() > 0.42);
+    rooms.push({label:'Sala '+(r+1), avail});
+  }
+  return rooms;
+}
+
+let resvSelectedDate=null, resvSelectedStartIdx=null, resvSelectedEndIdx=null, resvRooms=null;
+let myReservations = [];
+
+function openReserve(){ requireAuth(_openReserve); }
+function _openReserve(){
+  resvSelectedDate=null; resvSelectedStartIdx=null; resvSelectedEndIdx=null; resvRooms=null;
+  document.getElementById('resv-place').textContent = current.name;
+  document.getElementById('resv-start-wrap').style.display='none';
+  document.getElementById('resv-end-wrap').style.display='none';
+  document.getElementById('resv-confirm-btn').style.display='none';
+  document.getElementById('resv-room-info').style.display='none';
+  renderResvDays();
+  document.getElementById('resv-overlay').classList.add('open');
+}
+
+function renderResvDays(){
+  const wrap = document.getElementById('resv-days');
+  wrap.innerHTML='';
+  const dayNames=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+  for(let i=0;i<7;i++){
+    const d = new Date(Date.now()+i*86400000);
+    const ds = d.toISOString().slice(0,10);
+    const chip = document.createElement('div');
+    chip.className='day-chip';
+    chip.textContent = (i===0?'Hoy':dayNames[d.getDay()]+' '+d.getDate());
+    chip.onclick=()=>pickResvDay(ds, chip);
+    wrap.appendChild(chip);
+  }
+}
+
+function pickResvDay(dateStr, el){
+  document.querySelectorAll('#resv-days .day-chip').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+  resvSelectedDate = dateStr;
+  resvSelectedStartIdx=null; resvSelectedEndIdx=null;
+  resvRooms = getRoomsForDay(current, dateStr);
+  renderResvStartGrid();
+  document.getElementById('resv-start-wrap').style.display='block';
+  document.getElementById('resv-end-wrap').style.display='none';
+  document.getElementById('resv-confirm-btn').style.display='none';
+  document.getElementById('resv-room-info').style.display='block';
+  document.getElementById('resv-room-info').textContent = resvRooms.length>1
+    ? `Este lugar tiene ${resvRooms.length} salas — solo se muestran horarios realmente disponibles.`
+    : 'Solo se muestran horarios realmente disponibles.';
+}
+
+function isPastSlot(dateStr, idx){
+  const today = new Date().toISOString().slice(0,10);
+  if(dateStr!==today) return false;
+  const [hh,mm] = TIME_SLOTS[idx].split(':').map(Number);
+  const now = new Date();
+  const slotDate = new Date(); slotDate.setHours(hh,mm,0,0);
+  return slotDate <= now;
+}
+
+function combinedAvail(rooms, idx){
+  return rooms.some(r=>r.avail[idx]);
+}
+
+function renderResvStartGrid(){
+  const grid = document.getElementById('resv-start-grid');
+  grid.innerHTML='';
+  TIME_SLOTS.forEach((t,idx)=>{
+    const div = document.createElement('div');
+    const available = combinedAvail(resvRooms, idx) && !isPastSlot(resvSelectedDate, idx);
+    div.className = 'slot'+(available?'':' disabled');
+    div.textContent = t;
+    if(available) div.onclick=()=>pickResvStart(idx, div);
+    grid.appendChild(div);
+  });
+}
+
+function pickResvStart(idx, el){
+  document.querySelectorAll('#resv-start-grid .slot').forEach(s=>s.classList.remove('selected'));
+  el.classList.add('selected');
+  resvSelectedStartIdx = idx;
+  resvSelectedEndIdx = null;
+  renderResvEndGrid();
+  document.getElementById('resv-end-wrap').style.display='block';
+  document.getElementById('resv-confirm-btn').style.display='none';
+}
+
+function roomForStart(idx){
+  return resvRooms.find(r=>r.avail[idx]);
+}
+
+function renderResvEndGrid(){
+  const grid = document.getElementById('resv-end-grid');
+  grid.innerHTML='';
+  const room = roomForStart(resvSelectedStartIdx);
+  const maxSlotsAhead = 6; // hasta 3 horas de clase
+  for(let k=resvSelectedStartIdx+1; k<=Math.min(TIME_SLOTS.length, resvSelectedStartIdx+maxSlotsAhead+1); k++){
+    const contiguous = !!room && room.avail.slice(resvSelectedStartIdx, k).every(Boolean);
+    const div = document.createElement('div');
+    const label = k<TIME_SLOTS.length ? TIME_SLOTS[k] : '21:00';
+    div.className = 'slot'+(contiguous?'':' disabled');
+    div.textContent = label;
+    if(contiguous) div.onclick=()=>pickResvEnd(k, div);
+    grid.appendChild(div);
+  }
+}
+
+function pickResvEnd(idx, el){
+  document.querySelectorAll('#resv-end-grid .slot').forEach(s=>s.classList.remove('selected'));
+  el.classList.add('selected');
+  resvSelectedEndIdx = idx;
+  document.getElementById('resv-confirm-btn').style.display='block';
+}
+
+function confirmResv(){
+  if(resvSelectedStartIdx==null || resvSelectedEndIdx==null){ alert('Elige hora de entrada y de salida.'); return; }
+  const startLabel = TIME_SLOTS[resvSelectedStartIdx];
+  const endLabel = resvSelectedEndIdx<TIME_SLOTS.length ? TIME_SLOTS[resvSelectedEndIdx] : '21:00';
+  const room = roomForStart(resvSelectedStartIdx);
+  const dateObj = new Date(resvSelectedDate+'T00:00:00');
+  const dateLabel = dateObj.toLocaleDateString('es-EC', {weekday:'long', day:'numeric', month:'long'});
+  myReservations.push({
+    id:Date.now(), placeName:current.name, addr:current.addr, date:resvSelectedDate,
+    dateLabel, start:startLabel, end:endLabel, room: room ? room.label : 'Sala 1'
+  });
+  renderMyReservations();
+  closeOverlay('resv-overlay');
+  showConfirm('Reserva confirmada', `${current.name} · ${dateLabel} · ${startLabel} - ${endLabel} (${room?room.label:'Sala 1'})`);
+}
+
+function renderMyReservations(){
+  const list = document.getElementById('saved-resv-list');
+  if(myReservations.length===0){ list.innerHTML='<div class="saved-item" style="color:var(--sub)">Aún no tienes reservas</div>'; return; }
+  list.innerHTML = myReservations.map(r=>`<div class="saved-item" style="cursor:pointer;text-transform:capitalize;" onclick="goToReservationPlace('${r.placeName.replace(/'/g,"\\'")}')"><b style="color:var(--gold)">${r.dateLabel}</b><br><span style="text-transform:none;">${r.placeName} · ${r.start}-${r.end} · ${r.room}</span></div>`).join('');
+}
+function goToReservationPlace(name){
+  const p = places.find(pl=>pl.name===name);
+  if(!p) return;
+  closeSidebar();
+  map.flyTo([p.lat,p.lng], 16);
+  setTimeout(()=>openSheet(p), 450);
+}
+
+/* ---------- CONFIRM MODAL (genérico) ---------- */
+function showConfirm(title, text){
+  document.getElementById('confirm-modal-title').textContent = title;
+  document.getElementById('confirm-modal-text').textContent = text;
+  document.getElementById('confirm-modal').classList.add('open');
+}
+
+/* ---------- CHAT ---------- */
+function openChat(){
+  document.getElementById('chat-title').textContent = 'Chat con '+current.name;
+  document.getElementById('chat-msgs').innerHTML = `<div class="msg them">Hola, ¿en qué podemos ayudarte?</div>`;
+  document.getElementById('chat-overlay').classList.add('open');
+}
+function sendChat(){
+  const input = document.getElementById('chat-text');
+  if(!input.value.trim()) return;
+  const msgs = document.getElementById('chat-msgs');
+  msgs.innerHTML += `<div class="msg me">${input.value}</div>`;
+  input.value='';
+  msgs.scrollTop = msgs.scrollHeight;
+  setTimeout(()=>{ msgs.innerHTML += `<div class="msg them">Gracias por tu mensaje, te responderemos pronto.</div>`; msgs.scrollTop=msgs.scrollHeight; },700);
+}
+
+function closeOverlay(id){ document.getElementById(id).classList.remove('open'); }
+
+/* ---------- PWA: registro del service worker (permite instalación real y uso offline del shell) ---------- */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
